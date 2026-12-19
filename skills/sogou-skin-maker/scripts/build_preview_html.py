@@ -149,8 +149,9 @@ def generate_preview_html(
     safe_right = int(slot.get("safe_right_inset_1x", 32))
     slot_top = int(slot.get("slot_top_1x", 14))
     slot_bot = int(slot.get("slot_bottom_inset_1x", 14))
-    # Auto-center vertically inside asymmetric frames (e.g. Win98 dialogs with a top title bar!)
-    cand_dy = max(-4, min(10, (slot_top - slot_bot) // 2))
+    # Auto-center vertically ONLY when there is a genuine top titlebar asymmetry (>=5pt difference, e.g. Win98 dialog)
+    diff_tb = slot_top - slot_bot
+    cand_dy = max(-4, min(8, diff_tb // 2)) if abs(diff_tb) >= 5 else 0
     cand_mt = -6 + cand_dy
     cand_mb = -6 - cand_dy
     # .mac-bar border-width is 22px 68px 22px 62px -> actual inset = 62 + margin_left, 68 + margin_right
@@ -170,7 +171,7 @@ def generate_preview_html(
     else:  # top-left
         hero_pad_top = "96px"
         mac_pet_css = "left: 2px; top: -54px; width: 100px; height: 80px;"
-        mac_cands_margin = f"{cand_mt}px {cand_mr}px {cand_mb}px {max(cand_ml, -22)}px"
+        mac_cands_margin = f"{cand_mt}px {cand_mr}px {cand_mb}px {cand_ml}px"
         dark_margin_top = "44px"
     compact_cands_margin = f"{cand_mt}px {cand_mr}px {cand_mb}px {cand_ml}px"
 

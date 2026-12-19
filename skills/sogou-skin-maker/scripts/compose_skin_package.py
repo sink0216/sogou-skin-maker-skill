@@ -410,39 +410,38 @@ def purify_stretch_band(im: Image.Image, sx1: int, sx2: int, blend_margin: int =
 
 
 def measure_reading_slot_1x(trunk_2x: Image.Image) -> dict:
-    """Automatically measure the real flat inner reading slot of a 316x120 @2x trunk in 1x screen points.
+    """Automatically measure the real flat/smooth inner reading slot of a 316x120 @2x trunk in 1x screen points.
 
-    Scans outward from center (158, 60) until color deviates from the flat reading canvas, preventing
-    candidate text from crashing into curved inner bevels OR leaving oversized dead gaps.
+    Uses step-wise gradient continuity so subtle leather/paper/starlight shading never falsely stops mid-pane
+    (preventing text from drifting off vertical center), while still stopping sharply at bevels, end-cap
+    ornaments, or real top titlebars (like Win98).
     """
     w, h = trunk_2x.size
-    cx, cy = w // 2, int(round(h * 0.58))
+    cx, cy = w // 2, int(round(h * 0.56))
     px = trunk_2x.load()
     base = px[cx, cy]
 
-    def same_canvas(p: tuple[int, int, int, int]) -> bool:
-        if p[3] < 200:
+    def same_canvas(cur: tuple[int, int, int, int], nxt: tuple[int, int, int, int]) -> bool:
+        if nxt[3] < 200:
             return False
-        return (
-            abs(p[0] - base[0]) <= 10
-            and abs(p[1] - base[1]) <= 10
-            and abs(p[2] - base[2]) <= 10
-        )
+        step_ok = abs(nxt[0] - cur[0]) <= 10 and abs(nxt[1] - cur[1]) <= 10 and abs(nxt[2] - cur[2]) <= 10
+        base_ok = abs(nxt[0] - base[0]) <= 26 and abs(nxt[1] - base[1]) <= 26 and abs(nxt[2] - base[2]) <= 26
+        return step_ok and base_ok
 
     left_2x = cx
-    while left_2x > 8 and same_canvas(px[left_2x - 1, cy]):
+    while left_2x > 8 and same_canvas(px[left_2x, cy], px[left_2x - 1, cy]):
         left_2x -= 1
 
     right_2x = cx
-    while right_2x < w - 9 and same_canvas(px[right_2x + 1, cy]):
+    while right_2x < w - 9 and same_canvas(px[right_2x, cy], px[right_2x + 1, cy]):
         right_2x += 1
 
     top_2x = cy
-    while top_2x > 4 and same_canvas(px[cx, top_2x - 1]):
+    while top_2x > 4 and same_canvas(px[cx, top_2x], px[cx, top_2x - 1]):
         top_2x -= 1
 
     bot_2x = cy
-    while bot_2x < h - 5 and same_canvas(px[cx, bot_2x + 1]):
+    while bot_2x < h - 5 and same_canvas(px[cx, bot_2x], px[cx, bot_2x + 1]):
         bot_2x += 1
 
     # Convert to 1x screen points and clamp to sensible optical bounds
@@ -571,39 +570,37 @@ def prepare_custom_mac_trunk_2x(
 
 
 def measure_win_reading_slot(skin1: Image.Image) -> dict:
-    """Measure the real flat inner reading slot of a 420x120 Windows skin1.png."""
+    """Measure the real flat/smooth inner reading slot of a 420x120 Windows skin1.png."""
     w, h = skin1.size
-    cx, cy = 200, 78
+    cx, cy = 200, 74
     px = skin1.load()
     base = px[cx, cy]
 
-    def same_canvas(p: tuple[int, int, int, int]) -> bool:
-        if p[3] < 200:
+    def same_canvas(cur: tuple[int, int, int, int], nxt: tuple[int, int, int, int]) -> bool:
+        if nxt[3] < 200:
             return False
-        return (
-            abs(p[0] - base[0]) <= 12
-            and abs(p[1] - base[1]) <= 12
-            and abs(p[2] - base[2]) <= 12
-        )
+        step_ok = abs(nxt[0] - cur[0]) <= 10 and abs(nxt[1] - cur[1]) <= 10 and abs(nxt[2] - cur[2]) <= 10
+        base_ok = abs(nxt[0] - base[0]) <= 26 and abs(nxt[1] - base[1]) <= 26 and abs(nxt[2] - base[2]) <= 26
+        return step_ok and base_ok
 
     left_x = cx
-    while left_x > 48 and same_canvas(px[left_x - 1, cy]):
+    while left_x > 48 and same_canvas(px[left_x, cy], px[left_x - 1, cy]):
         left_x -= 1
 
     right_x = cx
-    while right_x < w - 24 and same_canvas(px[right_x + 1, cy]):
+    while right_x < w - 24 and same_canvas(px[right_x, cy], px[right_x + 1, cy]):
         right_x += 1
 
     top_y = cy
-    while top_y > 20 and same_canvas(px[cx, top_y - 1]):
+    while top_y > 20 and same_canvas(px[cx, top_y], px[cx, top_y - 1]):
         top_y -= 1
 
     bot_y = cy
-    while bot_y < h - 6 and same_canvas(px[cx, bot_y + 1]):
+    while bot_y < h - 6 and same_canvas(px[cx, bot_y], px[cx, bot_y + 1]):
         bot_y += 1
 
-    safe_left = max(66, min(124, left_x + 10))
-    safe_right_inset = max(42, min(116, (w - right_x) + 10))
+    safe_left = max(66, min(128, left_x + 12))
+    safe_right_inset = max(42, min(116, (w - right_x) + 12))
     return {
         "slot_left": left_x,
         "slot_right_inset": w - right_x,

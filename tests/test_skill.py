@@ -313,6 +313,23 @@ class SkillPackageTests(unittest.TestCase):
         self.assertEqual(cut_g.getpixel((4, 4))[3], 0)
         self.assertEqual(cut_g.getpixel((200, 70))[3], 255)
 
+    def test_gradient_dark_bar_stays_vertically_centered(self) -> None:
+        """Regression test for Doubao dark-navy gradient scroll: subtle vertical shading must NOT push text down."""
+        composer = load_module("compose_skin_package", SCRIPTS / "compose_skin_package.py")
+        im = Image.new("RGBA", (316, 120), (0, 0, 0, 0))
+        px = im.load()
+        # Symmetric dark-navy leather bar y=12..108, x=16..300 with smooth vertical gradient (+24 luminance top->bottom)
+        for y in range(12, 108):
+            t = (y - 12) / 96.0
+            r = int(14 + t * 18)
+            g = int(20 + t * 22)
+            b = int(38 + t * 24)
+            for x in range(16, 300):
+                px[x, y] = (r, g, b, 255)
+        slot = composer.measure_reading_slot_1x(im)
+        # Must stay symmetrical vertically (diff < 4pt -> zero downward drift!)
+        self.assertLessEqual(abs(slot["slot_top_1x"] - slot["slot_bottom_inset_1x"]), 3)
+
 
 if __name__ == "__main__":
     unittest.main()
