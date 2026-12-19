@@ -184,10 +184,16 @@ def extract_cutout(im: Image.Image, bg_mode: str = "auto", tol: int | None = Non
         if is_checkerboard and (max(r, g, b) - min(r, g, b)) <= 20 and 150 <= (r + g + b) / 3.0 <= 255:
             return True
         if effective_mode == "dark":
-            is_near_black = r <= eff_tol and g <= eff_tol and b <= eff_tol and (max(r, g, b) - min(r, g, b)) <= 18
+            is_near_black = avg_lum <= 24 and r <= eff_tol and g <= eff_tol and b <= eff_tol and (max(r, g, b) - min(r, g, b)) <= 18
             return is_near_black or dist_avg <= eff_tol
+        # Only treat generic near-white as background when the perimeter backdrop itself IS pure white!
+        # This lets pale/white minimalist bars on a contrasting mid-grey/sage backdrop cut out 100% cleanly!
         is_near_white = (
-            r >= (255 - eff_tol) and g >= (255 - eff_tol) and b >= (255 - eff_tol) and (max(r, g, b) - min(r, g, b)) <= 18
+            avg_lum >= 238
+            and r >= (255 - eff_tol)
+            and g >= (255 - eff_tol)
+            and b >= (255 - eff_tol)
+            and (max(r, g, b) - min(r, g, b)) <= 18
         )
         return is_near_white or dist_avg <= eff_tol
 
@@ -484,6 +490,55 @@ def solid_alpha_bbox(im: Image.Image, threshold: int = 64) -> tuple[int, int, in
     return im.getchannel("A").point(lambda a: 255 if a >= threshold else 0).getbbox()
 
 
+def extract_trunk_cutout_safe(raw: Image.Image, bg_mode: str = "auto") -> Image.Image:
+    """Cut out a candidate bar while GUARANTEEING its interior reading canvas is never hollowed out.
+
+    If a minimalist white/ivory card with a hairline 1px border is drawn on #FFFFFF, flood-fill can leak
+    through the hairline border and turn the reading area transparent. This guard detects a hollow center,
+    retries with tight tolerance, and if still hollow seals the enclosed bar rectangle from original RGB.
+    """
+    cut = extract_cutout(raw, bg_mode=bg_mode)
+    bbox = solid_alpha_bbox(cut, threshold=48) or cut.getchannel("A").getbbox()
+    if not bbox:
+        return cut
+
+    def center_is_hollow(im: Image.Image, box: tuple[int, int, int, int]) -> bool:
+        x1, y1, x2, y2 = box
+        bw, bh = max(1, x2 - x1), max(1, y2 - y1)
+        px = im.load()
+        samples = []
+        for fx in (0.38, 0.44, 0.50, 0.56, 0.62):
+            for fy in (0.42, 0.50, 0.58):
+                sx = min(im.width - 1, max(0, x1 + int(bw * fx)))
+                sy = min(im.height - 1, max(0, y1 + int(bh * fy)))
+                samples.append(px[sx, sy][3])
+        return sum(1 for a in samples if a < 200) > len(samples) * 0.4
+
+    if not center_is_hollow(cut, bbox):
+        return cut
+
+    # Retry with tight tolerance first (handles pale ivory interiors inside crisp borders)
+    tight = extract_cutout(raw, bg_mode=bg_mode, tol=5)
+    t_bbox = solid_alpha_bbox(tight, threshold=48) or tight.getchannel("A").getbbox()
+    if t_bbox and not center_is_hollow(tight, t_bbox):
+        return tight
+
+    # Still hollow (e.g. hairline white-on-white border leaked): seal the enclosed inner bar rectangle from raw RGB
+    src_rgba = raw.convert("RGBA")
+    sealed = tight.copy() if t_bbox else cut.copy()
+    x1, y1, x2, y2 = t_bbox or bbox
+    inset_x = max(2, int((x2 - x1) * 0.03))
+    inset_y = max(2, int((y2 - y1) * 0.08))
+    spx = sealed.load()
+    rpx = src_rgba.load()
+    for y in range(y1 + inset_y, max(y1 + inset_y, y2 - inset_y)):
+        for x in range(x1 + inset_x, max(x1 + inset_x, x2 - inset_x)):
+            if spx[x, y][3] < 245:
+                r, g, b, _ = rpx[x, y]
+                spx[x, y] = (r, g, b, 255)
+    return sealed
+
+
 def prepare_custom_mac_trunk_2x(
     trunk_art: Path,
     bg_mode: str = "auto",
@@ -492,7 +547,7 @@ def prepare_custom_mac_trunk_2x(
 ) -> Image.Image:
     """Cut out an AI-drawn custom candidate bar, fit into 316x120 @2x preserving cap proportions, and optionally purify stretch center x=124..180."""
     with Image.open(trunk_art) as raw:
-        cut = extract_cutout(raw, bg_mode=bg_mode)
+        cut = extract_trunk_cutout_safe(raw, bg_mode=bg_mode)
     bbox = solid_alpha_bbox(cut) or cut.getchannel("A").getbbox()
     if not bbox:
         raise SystemExit(f"trunk art image is empty after cutout: {trunk_art}")
@@ -567,7 +622,7 @@ def prepare_custom_win_skin1(
 ) -> Image.Image:
     """Adapt AI-drawn custom candidate bar into Windows 420x120 Scheme_H1 canvas (headroom y=0..32, bar x=48..398, y=34..114, stretch x=170..230)."""
     with Image.open(trunk_art) as raw:
-        cut = extract_cutout(raw, bg_mode=bg_mode)
+        cut = extract_trunk_cutout_safe(raw, bg_mode=bg_mode)
     bbox = solid_alpha_bbox(cut) or cut.getchannel("A").getbbox()
     if not bbox:
         raise SystemExit(f"trunk art image is empty after cutout: {trunk_art}")

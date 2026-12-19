@@ -294,6 +294,25 @@ class SkillPackageTests(unittest.TestCase):
             self.assertEqual(sb["cn_size"], [34, 34])
             self.assertEqual(sb["menu_size"], [32, 32])
 
+    def test_minimalist_white_bar_never_hollows_out_on_white_or_grey_backdrop(self) -> None:
+        """Regression test for WorkBuddy failure: hairline pale-ivory bar on #FFFFFF or pure-white bar on #808080 must stay 100% opaque inside."""
+        composer = load_module("compose_skin_package", SCRIPTS / "compose_skin_package.py")
+        # Case A: Hairline light-grey border around ivory interior (245,243,233) on pure #FFFFFF (with a 1px corner gap!)
+        im_w = Image.new("RGB", (400, 140), (255, 255, 255))
+        d = ImageDraw.Draw(im_w)
+        d.rectangle((30, 24, 370, 116), fill=(245, 243, 233), outline=(210, 210, 210), width=1)
+        d.point((30, 24), fill=(255, 255, 255))  # intentional hairline leak
+        cut_w = composer.extract_trunk_cutout_safe(im_w, bg_mode="auto")
+        self.assertEqual(cut_w.getpixel((4, 4))[3], 0)
+        self.assertEqual(cut_w.getpixel((200, 70))[3], 255)
+
+        # Case B: Pure #FFFFFF minimalist bar isolated on contrasting mid-grey #808080 studio backdrop
+        im_g = Image.new("RGB", (400, 140), (128, 128, 128))
+        ImageDraw.Draw(im_g).rounded_rectangle((30, 24, 370, 116), radius=12, fill=(255, 255, 255), outline=(60, 72, 64), width=2)
+        cut_g = composer.extract_trunk_cutout_safe(im_g, bg_mode="auto")
+        self.assertEqual(cut_g.getpixel((4, 4))[3], 0)
+        self.assertEqual(cut_g.getpixel((200, 70))[3], 255)
+
 
 if __name__ == "__main__":
     unittest.main()
