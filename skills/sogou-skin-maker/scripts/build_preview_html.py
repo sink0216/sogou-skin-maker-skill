@@ -187,6 +187,7 @@ def generate_preview_html(
     win_wrap_default_display = "none" if has_mac else "inline-flex"
     mac_wrap_default_display = "inline-flex" if has_mac else "none"
     sb_meta = bundle_info.get("win_statusbar_meta") or {}
+    sb_bar_sz = sb_meta.get("bar_size", [172, 112])
     sb_cn_pos = sb_meta.get("cn_pos", [68, 67])
     sb_cn_sz = sb_meta.get("cn_size", [30, 26])
     sb_menu_pos = sb_meta.get("menu_pos", [112, 67])
@@ -395,8 +396,8 @@ def generate_preview_html(
     padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.09);
   }}
   .win-status-box {{
-    position: relative; width: 172px; height: 112px;
-    background-image: url("{win_bar}"); background-size: 172px 112px; flex-shrink: 0;
+    position: relative; width: {sb_bar_sz[0]}px; height: {sb_bar_sz[1]}px;
+    background-image: url("{win_bar}"); background-size: {sb_bar_sz[0]}px {sb_bar_sz[1]}px; flex-shrink: 0;
   }}
   .win-status-box img.cn {{ position: absolute; left: {sb_cn_pos[0]}px; top: {sb_cn_pos[1]}px; width: {sb_cn_sz[0]}px; height: {sb_cn_sz[1]}px; }}
   .win-status-box img.menu {{ position: absolute; left: {sb_menu_pos[0]}px; top: {sb_menu_pos[1]}px; width: {sb_menu_sz[0]}px; height: {sb_menu_sz[1]}px; }}

@@ -750,12 +750,53 @@ def build_matching_win_statusbar(
     tokens: dict,
     subject_master: Image.Image | None,
     ornaments: dict[str, Image.Image],
+    statusbar_style: str = "auto",
 ) -> tuple[Image.Image, dict]:
-    """Build a crisp 172x112 Windows status bar inheriting the exact material & corner geometry of trunk_2x."""
-    bar = Image.new("RGBA", (172, 112), (0, 0, 0, 0))
+    """Build a crisp Windows status bar.
+
+    - `sticker` (auto default whenever a subject exists): pure transparent subject-only desktop sticker
+      (just the coffee cup / Banana Cat / pet itself!) with whisper-compact floating `中` & `···` micro-badges.
+    - `mini-bar` (auto default for `frame-only` skins without a subject): miniature version of the custom trunk art.
+    """
     has_sub = subject_master is not None
     sharp_rect = detect_sharp_corners(trunk_2x) if trunk_2x is not None else False
+    resolved_style = statusbar_style
+    if resolved_style == "auto":
+        resolved_style = "sticker" if has_sub else "mini-bar"
 
+    if resolved_style == "sticker" and subject_master is not None:
+        bw, bh = 136, 98
+        bar = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
+        s_bbox = solid_alpha_bbox(subject_master, threshold=48) or subject_master.getchannel("A").getbbox()
+        s_im = subject_master.crop(s_bbox) if s_bbox else subject_master
+        max_sw, max_sh = 76, 84
+        sc = min(max_sw / max(1, s_im.width), max_sh / max(1, s_im.height))
+        nw, nh = max(1, int(round(s_im.width * sc))), max(1, int(round(s_im.height * sc)))
+        s_res = s_im.resize((nw, nh), Image.Resampling.LANCZOS)
+        sx = max(4, (82 - nw) // 2)
+        sy = max(4, bh - nh - 6)
+        bar.alpha_composite(s_res, (sx, sy))
+
+        cn_w, cn_h = (26, 24) if sharp_rect else (26, 24)
+        menu_w, menu_h = (22, 22) if sharp_rect else (22, 22)
+        # Hug the lower-right side of the subject like clean floating desktop micro-badges (zero bulky tray!)
+        sub_right = sx + nw
+        cn_x = min(bw - cn_w - menu_w - 8, max(54, sub_right - 4))
+        cn_y = bh - cn_h - 8
+        menu_x = cn_x + cn_w + 5
+        menu_y = bh - menu_h - 9
+        meta = {
+            "style": "sticker",
+            "bar_size": [bw, bh],
+            "sharp_rect": sharp_rect,
+            "cn_pos": [cn_x, cn_y],
+            "cn_size": [cn_w, cn_h],
+            "menu_pos": [menu_x, menu_y],
+            "menu_size": [menu_w, menu_h],
+        }
+        return bar, meta
+
+    bar = Image.new("RGBA", (172, 112), (0, 0, 0, 0))
     bar_x = 46 if has_sub else 24
     bar_w = 122 if has_sub else 124
     bar_h = 54
@@ -767,7 +808,6 @@ def build_matching_win_statusbar(
             cropped = trunk_2x.crop(bbox)
             mini_bar = fit_wide_bar_preserving_caps(cropped, bar_w, bar_h)
             bar.alpha_composite(mini_bar, (bar_x, bar_y))
-            # Measure where the mini bar's actual reading interior sits vertically so buttons never hit a top titlebar!
             m_px = mini_bar.load()
             mcx, mcy = bar_w // 2, int(bar_h * 0.60)
             mbase = m_px[mcx, mcy]
@@ -793,7 +833,6 @@ def build_matching_win_statusbar(
         else:
             slot_cy, slot_x1, slot_x2 = bar_y + bar_h // 2, bar_x + 12, bar_x + bar_w - 12
     else:
-        # 4x-supersampled clean fallback pill (never jagged 1x Pillow!)
         ss = 4
         hi = Image.new("RGBA", (bar_w * ss, bar_h * ss), (0, 0, 0, 0))
         hd = ImageDraw.Draw(hi)
@@ -808,14 +847,12 @@ def build_matching_win_statusbar(
         slot_cy, slot_x1, slot_x2 = bar_y + bar_h // 2, bar_x + 14, bar_x + bar_w - 14
 
     if subject_master is not None:
-        # Ground subject cleanly flush with the bottom of the mini status bar (no awkward floating!)
         s_bbox = solid_alpha_bbox(subject_master, threshold=48) or subject_master.getchannel("A").getbbox()
         s_im = subject_master.crop(s_bbox) if s_bbox else subject_master
         max_sw, max_sh = 54, 68
         sc = min(max_sw / max(1, s_im.width), max_sh / max(1, s_im.height))
         nw, nh = max(1, int(round(s_im.width * sc))), max(1, int(round(s_im.height * sc)))
         s_res = s_im.resize((nw, nh), Image.Resampling.LANCZOS)
-        # Tuck snugly beside the left edge of the status bar, resting right at bottom y=108
         sx = max(2, bar_x - nw + 10)
         sy = max(4, (bar_y + bar_h) - nh)
         bar.alpha_composite(s_res, (sx, sy))
@@ -823,7 +860,6 @@ def build_matching_win_statusbar(
     if "bl" in ornaments:
         place_fitted(bar, ornaments["bl"], (bar_x - 6, bar_y + bar_h - 26, bar_x + 18, bar_y + bar_h))
 
-    # Position 2 crisp compact buttons centered cleanly inside the mini bar's real inner reading area
     cn_w, cn_h = (28, 24) if sharp_rect else (26, 22)
     menu_w, menu_h = (26, 24) if sharp_rect else (24, 22)
     avail_w = max(56, slot_x2 - slot_x1)
@@ -838,6 +874,8 @@ def build_matching_win_statusbar(
     menu_y = int(round(slot_cy - menu_h / 2.0))
 
     meta = {
+        "style": "mini-bar",
+        "bar_size": [172, 112],
         "sharp_rect": sharp_rect,
         "cn_pos": [cn_x, cn_y],
         "cn_size": [cn_w, cn_h],
@@ -869,6 +907,7 @@ def compose_bundle(
     design_note: str = "",
     open_preview: bool = False,
     preserve_center: bool = False,
+    statusbar_style: str = "auto",
 ) -> dict:
     merged_tokens = dict(DEFAULT_TOKENS)
     if tokens:
@@ -1183,6 +1222,7 @@ def compose_bundle(
                 tokens=merged_tokens,
                 subject_master=mac_frames_2x[0] if (has_subject and mac_frames_2x) else None,
                 ornaments=ornaments,
+                statusbar_style=statusbar_style,
             )
             bar.save(src / "bar.png", "PNG")
             artifacts["win_statusbar_meta"] = sb_meta
@@ -1383,6 +1423,7 @@ def main() -> None:
     parser.add_argument("--highlight-hex", type=str, default=None)
     parser.add_argument("--text-hex", type=str, default=None)
     parser.add_argument("--platforms", type=str, default="all", choices=["all", "pc", "mac", "win", "windows"])
+    parser.add_argument("--statusbar-style", type=str, default="auto", choices=["auto", "sticker", "mini-bar"], help="Windows status bar style: auto (subject-only sticker when subject exists, else mini-bar), sticker, or mini-bar.")
     parser.add_argument("--version", type=str, default="2.0")
     parser.add_argument("--author", type=str, default="SogouSkinMaker")
     parser.add_argument("-o", "--output-dir", type=Path, required=True)
@@ -1437,6 +1478,7 @@ def main() -> None:
         design_note=args.design_note,
         open_preview=args.open_preview,
         preserve_center=args.preserve_center,
+        statusbar_style=args.statusbar_style,
     )
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
