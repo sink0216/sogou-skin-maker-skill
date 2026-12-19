@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Inspect or assemble full-frame APNG animations using only the standard library."""
+"""Inspect or assemble full-frame APNG animations (with uniform or per-frame natural blink delays) using only stdlib."""
 
 from __future__ import annotations
 
@@ -45,15 +45,37 @@ def inspect(path: Path) -> dict:
         elif kind == b"fcTL":
             seq, width, height, x, y, num, den, dispose, blend = struct.unpack(">IIIIIHHBB", payload)
             result["frame_controls"].append({
-                "sequence": seq, "width": width, "height": height, "x": x, "y": y,
-                "delay_num": num, "delay_den": den, "dispose": dispose, "blend": blend,
+                "sequence": seq,
+                "width": width,
+                "height": height,
+                "x": x,
+                "y": y,
+                "delay_num": num,
+                "delay_den": den,
+                "dispose": dispose,
+                "blend": blend,
             })
     return result
 
 
-def assemble(frame_paths: list[Path], output: Path, delay_num: int, delay_den: int, plays: int) -> None:
+def assemble(
+    frame_paths: list[Path],
+    output: Path,
+    delay_num: int = 28,
+    delay_den: int = 100,
+    plays: int = 0,
+    per_frame_delays_cs: list[int] | None = None,
+) -> None:
+    """Assemble full-frame PNGs into an APNG.
+
+    per_frame_delays_cs: optional list of delays in centiseconds (1/100s) for each frame,
+    e.g. [180, 9, 11, 15, 20, 90] for a lifelike 1.8s gaze + natural blink + heart pop.
+    """
     if len(frame_paths) < 2:
         raise SystemExit("APNG requires at least two frames")
+    if per_frame_delays_cs is not None and len(per_frame_delays_cs) != len(frame_paths):
+        raise SystemExit("per_frame_delays_cs length must equal number of frames")
+
     frames = [path.read_bytes() for path in frame_paths]
     parsed = [list(chunks(frame)) for frame in frames]
     ihdrs = [next(payload for kind, payload in item if kind == b"IHDR") for item in parsed]
@@ -69,9 +91,11 @@ def assemble(frame_paths: list[Path], output: Path, delay_num: int, delay_den: i
 
     sequence = 0
     for index, frame_chunks in enumerate(parsed):
+        f_num = per_frame_delays_cs[index] if per_frame_delays_cs is not None else delay_num
+        f_den = 100 if per_frame_delays_cs is not None else delay_den
         control = struct.pack(
             ">IIIIIHHBB", sequence, width, height, 0, 0,
-            delay_num, delay_den, 0, 0,
+            f_num, f_den, 0, 0,
         )
         sequence += 1
         output_parts.append(chunk(b"fcTL", control))
@@ -99,16 +123,22 @@ def main() -> None:
     assemble_parser.add_argument("-o", "--output", required=True, type=Path)
     assemble_parser.add_argument("--delay-num", type=int, default=28)
     assemble_parser.add_argument("--delay-den", type=int, default=100)
+    assemble_parser.add_argument(
+        "--delays",
+        type=str,
+        default=None,
+        help="Comma-separated per-frame delays in 1/100s (e.g. '180,9,11,15,20,90' for natural blink).",
+    )
     assemble_parser.add_argument("--plays", type=int, default=0)
     args = parser.parse_args()
 
     if args.command == "inspect":
         print(json.dumps(inspect(args.path.resolve()), indent=2))
     else:
-        assemble(args.frames, args.output, args.delay_num, args.delay_den, args.plays)
+        delays_list = [int(x.strip()) for x in args.delays.split(",") if x.strip()] if args.delays else None
+        assemble(args.frames, args.output, args.delay_num, args.delay_den, args.plays, per_frame_delays_cs=delays_list)
         print(json.dumps(inspect(args.output.resolve()), indent=2))
 
 
 if __name__ == "__main__":
     main()
-

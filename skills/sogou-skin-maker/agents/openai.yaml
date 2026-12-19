@@ -1,0 +1,4 @@
+interface:
+  display_name: "搜狗输入法皮肤工坊（Mac & Windows）"
+  short_description: "零代码定制高颜值电脑端搜狗输入法皮肤（支持任意画风、异形框体、万物微动效与实时打字预览台）"
+  default_prompt: "使用 $sogou-skin-maker 帮我定制一套电脑端搜狗输入法皮肤（Mac .mssf / Windows .ssf），并打开实时打字预览网页。"

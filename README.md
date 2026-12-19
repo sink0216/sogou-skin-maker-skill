@@ -1,185 +1,103 @@
-# Sogou Skin Maker Skill
+# Sogou Skin Maker Skill · AI 定制搜狗输入法皮肤工坊（Mac & Windows）
 
 [![Validate skill](https://github.com/sink0216/sogou-skin-maker-skill/actions/workflows/validate.yml/badge.svg)](https://github.com/sink0216/sogou-skin-maker-skill/actions/workflows/validate.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-制作这个 Skill 的初衷，是在为我家去世的宠物猫制作 Codex 桌宠后，我突然想试一试：是不是也可以用 Codex 制作一款输入法皮肤？没想到真的可以落地。
+> **零代码定制高颜值电脑端搜狗输入法皮肤——不限画风、不限圆角框、不限生物动效，一键生成 Mac `.mssf` & Windows `.ssf` 双端安装包与交互式「实时打字预览台」**
 
-于是我就把这次制作过程总结为 Skill，希望能够帮助到其他需要的朋友。
+制作这个 Skill 的初衷，是在为我家去世的宠物猫制作桌面陪伴小工具后，突然想试一试：能不能用 AI 做出一款每天打字都能看到它的输入法皮肤？
 
-下面是目前的“猫咪陪你打字”v4.19：
+如今升级为**开放式高上限版本**：不再把审美锁死在几套固定模板里，而是把「4 维美学语法 × 5 大输入法空间骨骼 × 万物 4 通道微动效语法」教给 AI，再由底层 Python 引擎负责深浅底抠图反混合、任意异形框体自动九宫格拉伸带净化、逐帧变速 APNG 组装与双端零警告打包。
 
 ![猫咪陪你打字 v4.19 候选窗与动画状态](docs/demo/cat-typing-v4.19.png)
 
-支持 macOS `.mssf` 和 Windows 经典 `.ssf`。
+---
 
-## 它能做什么
+## ✨ 核心亮点
 
-给 Codex 一张参考图，或者只写一句描述。它会先做静态设计稿，确认角色、构图和候选窗状态，再拆资源、做动画和打包。安装后还要用真实候选窗截图调最后一轮。
+- **三档意图自适应（不啰嗦、不设限）**：
+  - **没思路 / 只丢照片**：AI 从实体媒介、器物形态、材质与动效维度三向发散，先出 **3 款风格跨度极大的概念视觉 Moodboard** 让你看图选；
+  - **想法很明确**：100% 锁定听你的要求，默默做好可读性与防拉伸护栏，直接出图打包；
+  - **已有 `.mssf` / `.ssf` 要修包**：秒切专家修包与真机校准模式。
+- **彻底打破“只有圆角胶囊框”**：打包引擎支持 `--trunk-art`，AI 可直接画出撕边和纸胶带、复古票根、RPG 像素对话框、咖啡杯套、暗夜终端等任意异形/质感框体，脚本自动保留两端细节并净化中央拉伸带，长句打字零变形。
+- **万物皆可动（不止宠物眨眼）**：支持任意 N 帧序列与自定义非均匀节拍（`--subject-frames` + `--delays`），覆盖角色眨眼拍爪、咖啡热气、黑胶卷轴、雨滴花瓣、终端闪烁光标等全部微动效场景，也支持纯净静态与无角色极简布局（`frame-only`）。
+- **画廊风交互式「实时打字预览台」**：生成后自动打开本地网页，实时敲字测试短词、非首项高亮、长句拉伸与浅/暗桌面边缘，右上角一键下载 `.mssf` / `.ssf` 双击即装。
 
-可以拿它来：
+---
 
-- 根据自家宠物、自推角色或原创人设设计一款新皮肤
-- 根据参考图保留角色身份和原有画风，重新安排候选窗
-- 没有参考图时，只用文字描述从零设计原创主题
-- 修复现有皮肤的人物拉伸、间距、锯齿或动画问题
-- 把现有 `.ssf` / `.mssf` 只当格式母包，不继承它的设计
+## 🎨 设计示例
 
-## 还能做成什么样
-
-下面三张是制作前用的静态确认稿。它们用来确认布局，不是运行截图。
-
-### 奶油柯基
-
-输入：宠物照片、手绘风格参考。平台：macOS。
-
+### 奶油柯基 · 顶边扒框候选栏（macOS `.mssf`）
 ![奶油柯基 macOS 搜狗皮肤设计板](docs/demo/pet-corgi-macos.png)
 
-### 莓果洛丽塔
-
-输入：角色参考、洛丽塔服装要求。平台：Windows。
-
+### 莓果洛丽塔 · 左侧剧场构图（Windows `.ssf`）
 ![莓果洛丽塔 Windows 搜狗皮肤设计板](docs/demo/lolita-chibi-windows.png)
 
-### 极简轨道
-
-没有参考图，提示词只有：黑白、钴蓝、轨道与节点、不要渐变。平台：Windows。
-
+### 极简轨道 · 纯框体排版信号（Windows `.ssf`）
 ![极简轨道 Windows 搜狗皮肤设计板](docs/demo/minimal-orbit-windows.png)
 
-## 安装
+---
 
+## 🚀 30 秒安装方法（兼容主流 AI 助手）
+
+### 方法 A：直接发一句话给你的 AI 助手（小白推荐）
+在 **Codex / WorkBuddy / 豆包桌面端 / Claude Code / Antigravity** 中直接发送：
+
+```text
+帮我安装一下这个做输入法皮肤的 Skill：https://github.com/sink0216/sogou-skin-maker-skill
+```
+
+### 方法 B：使用通用 Skills CLI 一键安装
+```bash
+npx -y skills add sink0216/sogou-skin-maker-skill
+```
+
+### 方法 C：手动复制到本地目录
 ```bash
 git clone https://github.com/sink0216/sogou-skin-maker-skill.git
 mkdir -p ~/.codex/skills
-cp -R sogou-skin-maker-skill/skill/sogou-macos-skin-maker ~/.codex/skills/
+cp -R sogou-skin-maker-skill/skills/sogou-skin-maker ~/.codex/skills/
 ```
 
-重启 Codex 后就能调用。
+---
 
-## 怎么说
+## 💬 装好后怎么说？
 
-有参考图或指定角色：
+- **找灵感（发照片或关键词）**：`帮我用这张猫咪照片设计一套搜狗输入法皮肤` / `想要一套下雨天咖啡馆氛围的皮肤`
+- **明确需求直出**：`用这张图做复古电影票根风格的 Mac 皮肤，不要多余贴纸，深墨绿配暖纸色`
+- **修复已有皮肤**：`帮我检查这个 .mssf 文件为什么长句会拉伸变形`
+
+---
+
+## 🛠️ 仓库结构与测试
 
 ```text
-$sogou-macos-skin-maker 参考这张图，保留角色身份和手绘画风，为我设计一款 Windows 搜狗输入法皮肤。
-```
-
-只有文字描述：
-
-```text
-$sogou-macos-skin-maker 从零设计一款奶油柯基主题的 macOS 皮肤，手绘文具风，奶油黄与雾霾蓝配色。
-```
-
-修复已有皮肤：
-
-```text
-$sogou-macos-skin-maker 保留当前候选窗样式，只修复人物拉伸和上下 padding。
-```
-
-加动画：
-
-```text
-$sogou-macos-skin-maker 保持已确认的静态设计不变，为左侧角色增加自然眨眼动画。
-```
-
-只借用文件格式：
-
-```text
-$sogou-macos-skin-maker 这个文件只作为格式母包。保留包结构，不要沿用图片、布局和颜色。
-```
-
-## 制作时请检查这些细节
-
-设计稿看起来正常，不代表装进输入法后也正常。候选窗会横向拉伸，里面还有拼音、候选词、选中态、翻页按钮和点击区。Windows 和 macOS 的配置与打包方式也不同。
-
-制作时建议逐项检查：
-
-- 短候选、五候选、长候选，以及首项和非首项选中
-- 人物、候选框、状态栏和拉伸区是否真的分开
-- 1x / 2x PNG 与 APNG 的尺寸、清晰度和帧序
-- 配置编码、图片引用、包结构和打包前后的成员变化
-- 安装后的 padding、锚点、控件占位和点击区域
-
-## 制作流程
-
-| 阶段 | 检查什么 |
-|---|---|
-| Gate A | 哪些参考必须保留，哪些只能借格式 |
-| Gate B | 短栏、长栏、选中态、人物位置和翻页控件 |
-| Gate C | 动哪里、怎么动、多久动一次 |
-| Gate D | 安装皮肤，用真实候选窗截图校准 |
-
-前三个阶段要由用户确认。设计改了，对应的阶段就重新确认，不能拿旧的“可以”继续往下做。
-
-## 支持的格式
-
-| 平台 | 格式 | 配置 | 包结构 | 状态 |
-|---|---|---|---|---|
-| macOS | `.mssf` | `skin.plist` | 外层 ZIP 仅含 `Skin`，`Skin` 为内层 ZIP | 支持 |
-| Windows | 经典 `.ssf` | 通常为 UTF-16LE+BOM `skin.ini` | 以实际母包为准，常见为扁平 ZIP | 支持 |
-| Windows | H5 / 现代格式 | 未固定 | 需要官方 schema 或可运行样本 | 不推测 |
-
-macOS 和 Windows 用的不是同一套规则。目标平台没确认前，不会拿 plist 的参数去猜 Windows 配置。
-
-## 仓库里的工具
-
-三个脚本只依赖 Python 标准库：
-
-```text
-skill/sogou-macos-skin-maker/scripts/
-├── inspect_mssf.py  # 检查双层包、plist、图片尺寸、APNG 和资源引用
-├── pack_mssf.py     # 按固定文件顺序和时间戳打包 .mssf
-└── apng_tool.py     # 检查或组装全画布 APNG
-```
-
-检查 macOS 包：
-
-```bash
-python3 skill/sogou-macos-skin-maker/scripts/inspect_mssf.py skin.mssf --json
-```
-
-打包 macOS 皮肤：
-
-```bash
-python3 skill/sogou-macos-skin-maker/scripts/pack_mssf.py path/to/Skin output.mssf
-```
-
-检查 APNG：
-
-```bash
-python3 skill/sogou-macos-skin-maker/scripts/apng_tool.py inspect animation.png
-```
-
-## 测试
-
-```bash
-python3 -m unittest discover -s tests -v
-```
-
-测试内容包括 Skill 元数据、公开安全规则、Python 语法、`.mssf` 打包往返和 APNG 组装往返。
-
-## 仓库结构
-
-```text
-skill/sogou-macos-skin-maker/
+skills/sogou-skin-maker/
 ├── SKILL.md
 ├── agents/openai.yaml
 ├── references/
+│   ├── design-grammar.md              # 4维美学语法、5大空间骨骼与万物4通道微动效语法
 │   ├── design-approval-playbook.md
 │   ├── format-map.md
 │   ├── official-gallery-study.md
 │   ├── qa-playbook.md
 │   └── windows-classic-ssf.md
 └── scripts/
-
-docs/demo/                  # README 使用的原创设计示例
+    ├── compose_skin_package.py        # 通用切图去白边、异形框拉伸带净化、多布局与双端打包
+    ├── build_preview_html.py          # 自适应深浅主题与布局的实时打字预览台
+    ├── apng_tool.py                   # 支持任意逐帧变速节拍的标准库 APNG 工具
+    ├── pack_mssf.py / inspect_mssf.py # macOS 双层 .mssf 确定性打包与校验
+    └── pack_ssf.py / inspect_ssf.py   # Windows UTF-16LE+BOM .ssf 确定性打包与校验
 ```
 
-仓库不包含可安装的 `.ssf` / `.mssf`、用户私有素材或专有参考皮肤。使用指定角色或参考图时，请确认自己有权使用相关素材。
+运行自动化测试：
 
-Skill 会先搜索当前环境里已有的皮肤和历史构建记录，不会反复要求用户提供同一个文件，也不会跨用户复用私有文件。
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+---
 
 ## License
 
-代码和文档采用 [MIT License](LICENSE)。搜狗输入法及相关商标属于相应权利人；本项目与搜狗官方无关联。参见 [NOTICE.md](NOTICE.md)。
+代码与文档采用 [MIT License](LICENSE)。搜狗输入法及相关商标属于相应权利人；本项目与搜狗官方无关联。参见 [NOTICE.md](NOTICE.md)。
