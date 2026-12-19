@@ -46,7 +46,10 @@ description: 零代码用 AI 定制高颜值电脑端搜狗输入法皮肤（纯
    - 适用于**任意题材**（生物眨眼/拍爪、掉冰块溅水花、咖啡热气、黑胶缓转、玻璃雨滴、终端光标闪烁、RPG 小三角跳动等）；纯框体极简皮肤（`frame-only`）可直接省略！
    - **1× 肉眼可见原则**：绝不做 2–3px 的隐形小星芒/微弱反光；微动效必须是有明确轮廓变化或物理位移的小事件（如冰块空降入杯溅起水花、闭眼、热气升起、指针摆动）。
    - 若做动画：先生成锁定构图与底边锚点的 `frame_0.png`，其余各帧一律以 `frame_0.png` 为参考做**局部改图（Edit）**，保持 85–95% 静态区域完全不动，仅改动 1–2 处局部焦点。
-3. **生成后必做读图自检**：确认背景干净无杂框、中央拉伸带无缝线/杂物、多帧锚点无明显跳动、动效在 1× 尺寸下肉眼清晰可见。
+3. **Windows 主题化状态栏图标条（`status_icons.png`，打 Windows 或双端时强烈推荐！）**：
+   - 用 1 次生图画出 `1×3` 横向三格（`3:1` 比例，纯白/纯黑隔离底、格间留足空白）的主题小物件图标：`[左：中语言图标, 中：EN语言图标, 右：更多/设置图标]`，传给 `--status-icons` 自动切分并合成 Normal/Hover/Pressed 三态！
+   - 例：咖啡主题 → **3D 冰块「中」/ 冰块「EN」+ 3D 烘焙咖啡豆**；Win98 主题 → **复古像素蓝电脑/徽章「中」「EN」+ Win98 经典黄文件夹**；宠物主题 → **猫爪/小鱼干图标**——彻底告别素颜白圆块和三个黑点！
+4. **生成后必做读图自检**：确认背景干净无杂框、中央拉伸带无缝线/杂物、多帧锚点无明显跳动、动效在 1× 尺寸下肉眼清晰可见。
 
 ### 情况 2 · 当前 Agent 没有内置生图工具（如纯文本 IDE / 无生图权限环境）
 - **严禁退化为 AI 写 SVG/HTML 代码硬画丑陋几何图形！**
@@ -67,6 +70,7 @@ python3 "<SKILL_DIR>/scripts/compose_skin_package.py" \
   --layout <top-left|left-stage|frame-only> \
   --trunk-art "<trunk_art.png>" \
   --subject-frames "<frame_0.png>" "<frame_1.png>" ... \
+  --status-icons "<status_icons_1x3.png>" \
   --delays "350,14,20,32,120" --plays 1 \
   --bg-mode <auto|light|dark|transparent> \
   --capsule-hex "#FFFDF8" --frame-hex "#DCE9B2" --border-hex "#829B50" \

@@ -260,6 +260,40 @@ class SkillPackageTests(unittest.TestCase):
             # Top of falling ice cube must NOT be clipped against y=0
             self.assertGreaterEqual(bbox1[1], 1)
 
+    def test_themed_status_icons_strip_and_sticker_statusbar(self) -> None:
+        """Verify 1x3 themed status icon strip cuts out cleanly and builds subject-only sticker status bar."""
+        composer = load_module("compose_skin_package", SCRIPTS / "compose_skin_package.py")
+        with tempfile.TemporaryDirectory() as tmp:
+            temp = Path(tmp)
+            strip_p = temp / "icons_1x3.jpg"
+            strip = Image.new("RGB", (600, 200), (255, 255, 255))
+            d = ImageDraw.Draw(strip)
+            d.rounded_rectangle((40, 40, 160, 160), radius=24, fill=(180, 215, 240), outline=(90, 120, 150), width=4)
+            d.rounded_rectangle((240, 40, 360, 160), radius=24, fill=(180, 215, 240), outline=(90, 120, 150), width=4)
+            d.ellipse((440, 45, 560, 155), fill=(120, 72, 42), outline=(70, 40, 20), width=4)
+            strip.save(strip_p, "JPEG")
+
+            subj_p = temp / "cup.png"
+            subj = Image.new("RGBA", (180, 180), (0, 0, 0, 0))
+            ImageDraw.Draw(subj).rounded_rectangle((40, 40, 140, 160), radius=16, fill=(195, 145, 95, 255))
+            subj.save(subj_p, "PNG")
+
+            res = composer.compose_bundle(
+                output_dir=temp / "out_themed",
+                skin_name="主题图标贴纸测试",
+                layout="left-stage",
+                subject_frames=[subj_p],
+                bg_mode="transparent",
+                status_icons_strip=strip_p,
+                platforms="win",
+            )
+            self.assertEqual(res["windows_validation"]["warnings"], [])
+            sb = res["win_statusbar_meta"]
+            self.assertEqual(sb["style"], "sticker")
+            self.assertTrue(sb["themed_icons"])
+            self.assertEqual(sb["cn_size"], [34, 34])
+            self.assertEqual(sb["menu_size"], [32, 32])
+
 
 if __name__ == "__main__":
     unittest.main()

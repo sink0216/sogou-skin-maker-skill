@@ -745,17 +745,78 @@ def render_status_button(
     return im
 
 
+def split_status_icons_strip(strip_path: Path, bg_mode: str = "auto") -> dict[str, Image.Image]:
+    """Split a 1x3 horizontal AI icon strip into {'cn', 'en', 'menu'} clean transparent cutouts."""
+    with Image.open(strip_path) as raw:
+        eff_bg = "auto" if (bg_mode == "transparent" and raw.mode != "RGBA") else bg_mode
+        cut = extract_cutout(raw, bg_mode=eff_bg)
+    w, h = cut.size
+    third = w // 3
+    slices = {
+        "cn": cut.crop((0, 0, third, h)),
+        "en": cut.crop((third, 0, third * 2, h)),
+        "menu": cut.crop((third * 2, 0, w, h)),
+    }
+    out: dict[str, Image.Image] = {}
+    for key, part in slices.items():
+        bbox = solid_alpha_bbox(part, threshold=40) or part.getchannel("A").getbbox()
+        if bbox:
+            out[key] = part.crop(bbox)
+    return out
+
+
+def render_themed_icon_states(
+    icon_rgba: Image.Image,
+    size: tuple[int, int],
+) -> tuple[Image.Image, Image.Image, Image.Image]:
+    """Fit an AI-drawn themed icon cleanly into `size` and synthesize crisp (normal, hover, pressed) states."""
+    w, h = size
+
+    def fit_icon(im: Image.Image, scale_mul: float = 1.0, dy: int = 0) -> Image.Image:
+        canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
+        pad = 2
+        avail_w = max(4, int(round((w - pad * 2) * scale_mul)))
+        avail_h = max(4, int(round((h - pad * 2) * scale_mul)))
+        sc = min(avail_w / max(1, im.width), avail_h / max(1, im.height))
+        nw = max(1, int(round(im.width * sc)))
+        nh = max(1, int(round(im.height * sc)))
+        resized = im.resize((nw, nh), Image.Resampling.LANCZOS)
+        canvas.alpha_composite(resized, ((w - nw) // 2, max(0, min(h - nh, (h - nh) // 2 + dy))))
+        return canvas
+
+    def adjust_rgb(im: Image.Image, gain: float) -> Image.Image:
+        out = im.copy()
+        px = out.load()
+        for y in range(out.height):
+            for x in range(out.width):
+                r, g, b, a = px[x, y]
+                if a > 0:
+                    px[x, y] = (
+                        max(0, min(255, int(round(r * gain)))),
+                        max(0, min(255, int(round(g * gain)))),
+                        max(0, min(255, int(round(b * gain)))),
+                        a,
+                    )
+        return out
+
+    normal = fit_icon(icon_rgba, scale_mul=0.94, dy=0)
+    hover = adjust_rgb(fit_icon(icon_rgba, scale_mul=1.0, dy=-1), 1.08)
+    pressed = adjust_rgb(fit_icon(icon_rgba, scale_mul=0.90, dy=1), 0.86)
+    return normal, hover, pressed
+
+
 def build_matching_win_statusbar(
     trunk_2x: Image.Image | None,
     tokens: dict,
     subject_master: Image.Image | None,
     ornaments: dict[str, Image.Image],
     statusbar_style: str = "auto",
+    has_themed_icons: bool = False,
 ) -> tuple[Image.Image, dict]:
     """Build a crisp Windows status bar.
 
     - `sticker` (auto default whenever a subject exists): pure transparent subject-only desktop sticker
-      (just the coffee cup / Banana Cat / pet itself!) with whisper-compact floating `中` & `···` micro-badges.
+      (just the coffee cup / Banana Cat / pet itself!) with themed floating `中` & `更多` icons.
     - `mini-bar` (auto default for `frame-only` skins without a subject): miniature version of the custom trunk art.
     """
     has_sub = subject_master is not None
@@ -765,7 +826,7 @@ def build_matching_win_statusbar(
         resolved_style = "sticker" if has_sub else "mini-bar"
 
     if resolved_style == "sticker" and subject_master is not None:
-        bw, bh = 136, 98
+        bw, bh = (154, 100) if has_themed_icons else (136, 98)
         bar = Image.new("RGBA", (bw, bh), (0, 0, 0, 0))
         s_bbox = solid_alpha_bbox(subject_master, threshold=48) or subject_master.getchannel("A").getbbox()
         s_im = subject_master.crop(s_bbox) if s_bbox else subject_master
@@ -777,18 +838,22 @@ def build_matching_win_statusbar(
         sy = max(4, bh - nh - 6)
         bar.alpha_composite(s_res, (sx, sy))
 
-        cn_w, cn_h = (26, 24) if sharp_rect else (26, 24)
-        menu_w, menu_h = (22, 22) if sharp_rect else (22, 22)
-        # Hug the lower-right side of the subject like clean floating desktop micro-badges (zero bulky tray!)
+        if has_themed_icons:
+            cn_w, cn_h = 34, 34
+            menu_w, menu_h = 32, 32
+        else:
+            cn_w, cn_h = 26, 24
+            menu_w, menu_h = 22, 22
         sub_right = sx + nw
-        cn_x = min(bw - cn_w - menu_w - 8, max(54, sub_right - 4))
-        cn_y = bh - cn_h - 8
-        menu_x = cn_x + cn_w + 5
-        menu_y = bh - menu_h - 9
+        cn_x = min(bw - cn_w - menu_w - 8, max(54, sub_right - 2))
+        cn_y = bh - cn_h - 6
+        menu_x = cn_x + cn_w + 4
+        menu_y = bh - menu_h - 7
         meta = {
             "style": "sticker",
             "bar_size": [bw, bh],
             "sharp_rect": sharp_rect,
+            "themed_icons": has_themed_icons,
             "cn_pos": [cn_x, cn_y],
             "cn_size": [cn_w, cn_h],
             "menu_pos": [menu_x, menu_y],
@@ -908,6 +973,7 @@ def compose_bundle(
     open_preview: bool = False,
     preserve_center: bool = False,
     statusbar_style: str = "auto",
+    status_icons_strip: Path | None = None,
 ) -> dict:
     merged_tokens = dict(DEFAULT_TOKENS)
     if tokens:
@@ -1217,12 +1283,19 @@ def compose_bundle(
                 shared_trunk_2x = prepare_custom_mac_trunk_2x(
                     trunk_art, bg_mode=bg_mode, ornaments=ornaments, preserve_center=preserve_center
                 )
+            themed_icons = (
+                split_status_icons_strip(status_icons_strip, bg_mode=bg_mode)
+                if (status_icons_strip and status_icons_strip.is_file())
+                else {}
+            )
+            has_themed_icons = bool(themed_icons.get("cn") and themed_icons.get("menu"))
             bar, sb_meta = build_matching_win_statusbar(
                 trunk_2x=shared_trunk_2x,
                 tokens=merged_tokens,
                 subject_master=mac_frames_2x[0] if (has_subject and mac_frames_2x) else None,
                 ornaments=ornaments,
                 statusbar_style=statusbar_style,
+                has_themed_icons=has_themed_icons,
             )
             bar.save(src / "bar.png", "PNG")
             artifacts["win_statusbar_meta"] = sb_meta
@@ -1235,17 +1308,35 @@ def compose_bundle(
             btn_face = merged_tokens["frame_hex"] if sharp_btn else merged_tokens["capsule_hex"]
             pressed_fg = "#111214" if relative_luminance(hex_to_rgb(merged_tokens["highlight_text_hex"])) > 0.55 else "#FFFFFF"
 
-            render_status_button(cn_sz, "中", btn_face, merged_tokens["highlight_text_hex"], merged_tokens["border_hex"], sharp_rect=sharp_btn, state="normal").save(src / "cn_normal.png", "PNG")
-            render_status_button(cn_sz, "中", merged_tokens["pill_hex"], merged_tokens["highlight_text_hex"], merged_tokens["border_hex"], sharp_rect=sharp_btn, state="hover").save(src / "cn_hover.png", "PNG")
-            render_status_button(cn_sz, "中", merged_tokens["highlight_text_hex"], pressed_fg, merged_tokens["highlight_text_hex"], sharp_rect=sharp_btn, state="pressed").save(src / "cn_pressed.png", "PNG")
+            if themed_icons.get("cn") is not None:
+                cn_n, cn_h, cn_p = render_themed_icon_states(themed_icons["cn"], cn_sz)
+                cn_n.save(src / "cn_normal.png", "PNG")
+                cn_h.save(src / "cn_hover.png", "PNG")
+                cn_p.save(src / "cn_pressed.png", "PNG")
+            else:
+                render_status_button(cn_sz, "中", btn_face, merged_tokens["highlight_text_hex"], merged_tokens["border_hex"], sharp_rect=sharp_btn, state="normal").save(src / "cn_normal.png", "PNG")
+                render_status_button(cn_sz, "中", merged_tokens["pill_hex"], merged_tokens["highlight_text_hex"], merged_tokens["border_hex"], sharp_rect=sharp_btn, state="hover").save(src / "cn_hover.png", "PNG")
+                render_status_button(cn_sz, "中", merged_tokens["highlight_text_hex"], pressed_fg, merged_tokens["highlight_text_hex"], sharp_rect=sharp_btn, state="pressed").save(src / "cn_pressed.png", "PNG")
 
-            render_status_button(cn_sz, "EN", btn_face, merged_tokens["text_hex"], merged_tokens["border_hex"], sharp_rect=sharp_btn, state="normal").save(src / "en_normal.png", "PNG")
-            render_status_button(cn_sz, "EN", merged_tokens["pill_hex"], merged_tokens["highlight_text_hex"], merged_tokens["border_hex"], sharp_rect=sharp_btn, state="hover").save(src / "en_hover.png", "PNG")
-            render_status_button(cn_sz, "EN", merged_tokens["highlight_text_hex"], pressed_fg, merged_tokens["highlight_text_hex"], sharp_rect=sharp_btn, state="pressed").save(src / "en_pressed.png", "PNG")
+            if themed_icons.get("en") is not None:
+                en_n, en_h, en_p = render_themed_icon_states(themed_icons["en"], cn_sz)
+                en_n.save(src / "en_normal.png", "PNG")
+                en_h.save(src / "en_hover.png", "PNG")
+                en_p.save(src / "en_pressed.png", "PNG")
+            else:
+                render_status_button(cn_sz, "EN", btn_face, merged_tokens["text_hex"], merged_tokens["border_hex"], sharp_rect=sharp_btn, state="normal").save(src / "en_normal.png", "PNG")
+                render_status_button(cn_sz, "EN", merged_tokens["pill_hex"], merged_tokens["highlight_text_hex"], merged_tokens["border_hex"], sharp_rect=sharp_btn, state="hover").save(src / "en_hover.png", "PNG")
+                render_status_button(cn_sz, "EN", merged_tokens["highlight_text_hex"], pressed_fg, merged_tokens["highlight_text_hex"], sharp_rect=sharp_btn, state="pressed").save(src / "en_pressed.png", "PNG")
 
-            render_status_button(menu_sz, "MENU_DOTS", btn_face, merged_tokens["text_hex"], merged_tokens["border_hex"], sharp_rect=sharp_btn, state="normal").save(src / "menu_normal.png", "PNG")
-            render_status_button(menu_sz, "MENU_DOTS", merged_tokens["pill_hex"], merged_tokens["highlight_text_hex"], merged_tokens["border_hex"], sharp_rect=sharp_btn, state="hover").save(src / "menu_hover.png", "PNG")
-            render_status_button(menu_sz, "MENU_DOTS", merged_tokens["highlight_text_hex"], pressed_fg, merged_tokens["highlight_text_hex"], sharp_rect=sharp_btn, state="pressed").save(src / "menu_pressed.png", "PNG")
+            if themed_icons.get("menu") is not None:
+                mn_n, mn_h, mn_p = render_themed_icon_states(themed_icons["menu"], menu_sz)
+                mn_n.save(src / "menu_normal.png", "PNG")
+                mn_h.save(src / "menu_hover.png", "PNG")
+                mn_p.save(src / "menu_pressed.png", "PNG")
+            else:
+                render_status_button(menu_sz, "MENU_DOTS", btn_face, merged_tokens["text_hex"], merged_tokens["border_hex"], sharp_rect=sharp_btn, state="normal").save(src / "menu_normal.png", "PNG")
+                render_status_button(menu_sz, "MENU_DOTS", merged_tokens["pill_hex"], merged_tokens["highlight_text_hex"], merged_tokens["border_hex"], sharp_rect=sharp_btn, state="hover").save(src / "menu_hover.png", "PNG")
+                render_status_button(menu_sz, "MENU_DOTS", merged_tokens["highlight_text_hex"], pressed_fg, merged_tokens["highlight_text_hex"], sharp_rect=sharp_btn, state="pressed").save(src / "menu_pressed.png", "PNG")
 
             for aux_png, sz in [("cn_biaodian3.png", (20, 23)), ("en_biaodian3.png", (20, 23)), ("quan2.png", (35, 35)), ("quan3.png", (35, 35)), ("ban3.png", (35, 35))]:
                 Image.new("RGBA", sz, (0, 0, 0, 0)).save(src / aux_png, "PNG")
@@ -1424,6 +1515,7 @@ def main() -> None:
     parser.add_argument("--text-hex", type=str, default=None)
     parser.add_argument("--platforms", type=str, default="all", choices=["all", "pc", "mac", "win", "windows"])
     parser.add_argument("--statusbar-style", type=str, default="auto", choices=["auto", "sticker", "mini-bar"], help="Windows status bar style: auto (subject-only sticker when subject exists, else mini-bar), sticker, or mini-bar.")
+    parser.add_argument("--status-icons", type=Path, default=None, help="Optional 1x3 AI-drawn themed Windows status icons strip [中, EN, 更多/设置].")
     parser.add_argument("--version", type=str, default="2.0")
     parser.add_argument("--author", type=str, default="SogouSkinMaker")
     parser.add_argument("-o", "--output-dir", type=Path, required=True)
@@ -1479,6 +1571,7 @@ def main() -> None:
         open_preview=args.open_preview,
         preserve_center=args.preserve_center,
         statusbar_style=args.statusbar_style,
+        status_icons_strip=args.status_icons.resolve() if args.status_icons else None,
     )
     if args.json:
         print(json.dumps(res, ensure_ascii=False, indent=2))
