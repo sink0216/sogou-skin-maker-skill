@@ -648,19 +648,203 @@ def render_fallback_win_skin1(tokens: dict, ornaments: dict[str, Image.Image]) -
     return skin1
 
 
-def render_pill_button(size: tuple[int, int], label: str, bg_hex: str, fg_hex: str, border_hex: str) -> Image.Image:
-    ss = 3
-    W, H = size[0] * ss, size[1] * ss
+def detect_sharp_corners(trunk_2x: Image.Image) -> bool:
+    """Detect whether a trunk frame uses sharp rectangular corners (e.g. Win98, terminal, pixel) vs rounded pills."""
+    bbox = solid_alpha_bbox(trunk_2x, threshold=128)
+    if not bbox:
+        return False
+    x1, y1, x2, y2 = bbox
+    w, h = x2 - x1, y2 - y1
+    if w < 20 or h < 20:
+        return False
+    # Sample 4px inside the top-left and bottom-right bounding corners: sharp rects are opaque there, rounded pills are transparent
+    px = trunk_2x.load()
+    tl_a = px[min(trunk_2x.width - 1, x1 + 4), min(trunk_2x.height - 1, y1 + 4)][3]
+    br_a = px[max(0, x2 - 5), max(0, y2 - 5)][3]
+    return tl_a >= 180 and br_a >= 180
+
+
+def render_status_button(
+    size: tuple[int, int],
+    label: str,
+    bg_hex: str,
+    fg_hex: str,
+    border_hex: str,
+    sharp_rect: bool = False,
+    state: str = "normal",
+) -> Image.Image:
+    """Render crisp 4x-supersampled status bar buttons matching either sharp beveled (Win98/retro) or soft tactile pill themes."""
+    ss = 4
+    w, h = size
+    W, H = w * ss, h * ss
     hi = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(hi)
-    d.rounded_rectangle((3, 3, W - 4, H - 4), radius=11 * ss, fill=hex_rgba(bg_hex, 255), outline=hex_rgba(border_hex, 240), width=2 * ss)
-    im = hi.resize(size, Image.Resampling.LANCZOS)
+
+    bg_rgb = hex_to_rgb(bg_hex)
+    bd_rgb = hex_to_rgb(border_hex)
+    is_dark = relative_luminance(bg_rgb) < 0.25
+
+    if sharp_rect:
+        # Classic crisp 3D beveled rectangular button (Win98 / retro OS / pixel)
+        pad = ss
+        d.rectangle((pad, pad, W - pad - 1, H - pad - 1), fill=(*bg_rgb, 255))
+        hi_col = (255, 255, 255, 240) if not is_dark else (255, 255, 255, 90)
+        lo_col = (64, 68, 76, 255) if not is_dark else (10, 12, 16, 255)
+        mid_col = (140, 144, 152, 255) if not is_dark else (45, 50, 58, 255)
+        if state == "pressed":
+            hi_col, lo_col = lo_col, hi_col
+        # Outer bevel
+        d.line([(pad, pad), (W - pad - 1, pad)], fill=hi_col, width=ss)
+        d.line([(pad, pad), (pad, H - pad - 1)], fill=hi_col, width=ss)
+        d.line([(pad, H - pad - 1), (W - pad - 1, H - pad - 1)], fill=lo_col, width=ss)
+        d.line([(W - pad - 1, pad), (W - pad - 1, H - pad - 1)], fill=lo_col, width=ss)
+        # Inner subtle shadow bevel
+        d.line([(pad + ss, H - pad - ss - 1), (W - pad - ss - 1, H - pad - ss - 1)], fill=mid_col, width=max(1, ss // 2))
+        d.line([(W - pad - ss - 1, pad + ss), (W - pad - ss - 1, H - pad - ss - 1)], fill=mid_col, width=max(1, ss // 2))
+    else:
+        # Soft modern tactile button with whisper-thin refined border (never chunky pixelated outline!)
+        stroke_alpha = 115 if state == "normal" else 165
+        stroke_rgb = blend_rgb(bd_rgb, bg_rgb, 0.35) if state == "normal" else bd_rgb
+        d.rounded_rectangle(
+            (ss, ss, W - ss - 1, H - ss - 1),
+            radius=9 * ss,
+            fill=(*bg_rgb, 255),
+            outline=(*stroke_rgb, stroke_alpha),
+            width=max(2, int(ss * 1.1)),
+        )
+        if not is_dark and state != "pressed":
+            d.rounded_rectangle(
+                (2 * ss, 2 * ss, W - 2 * ss - 1, H - 2 * ss - 1),
+                radius=8 * ss,
+                outline=(255, 255, 255, 165),
+                width=max(1, ss // 2),
+            )
+
+    im = hi.resize((w, h), Image.Resampling.LANCZOS)
     d2 = ImageDraw.Draw(im)
-    font = load_cjk_font(14)
-    bbox = d2.textbbox((0, 0), label, font=font)
-    tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
-    d2.text(((size[0] - tw) / 2 - bbox[0], (size[1] - th) / 2 - bbox[1] - 1), label, font=font, fill=hex_rgba(fg_hex, 255))
+    if label == "MENU_DOTS":
+        # Draw 3 razor-sharp symmetrical vector dots instead of uneven font glyphs
+        dot_rgb = hex_rgba(fg_hex, 235)
+        cy = h // 2 + (1 if state == "pressed" else 0)
+        cx = w // 2
+        r = 1.6
+        for dx in (-6, 0, 6):
+            d2.ellipse((cx + dx - r, cy - r, cx + dx + r, cy + r), fill=dot_rgb)
+    else:
+        fsize = 12 if len(label) > 1 else 13
+        font = load_cjk_font(fsize)
+        bbox = d2.textbbox((0, 0), label, font=font)
+        tw, th = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        y_off = 1 if state == "pressed" else 0
+        d2.text(
+            ((w - tw) / 2 - bbox[0], (h - th) / 2 - bbox[1] - 0.5 + y_off),
+            label,
+            font=font,
+            fill=hex_rgba(fg_hex, 255),
+        )
     return im
+
+
+def build_matching_win_statusbar(
+    trunk_2x: Image.Image | None,
+    tokens: dict,
+    subject_master: Image.Image | None,
+    ornaments: dict[str, Image.Image],
+) -> tuple[Image.Image, dict]:
+    """Build a crisp 172x112 Windows status bar inheriting the exact material & corner geometry of trunk_2x."""
+    bar = Image.new("RGBA", (172, 112), (0, 0, 0, 0))
+    has_sub = subject_master is not None
+    sharp_rect = detect_sharp_corners(trunk_2x) if trunk_2x is not None else False
+
+    bar_x = 46 if has_sub else 24
+    bar_w = 122 if has_sub else 124
+    bar_h = 54
+    bar_y = 54
+
+    if trunk_2x is not None:
+        bbox = solid_alpha_bbox(trunk_2x, threshold=64) or trunk_2x.getchannel("A").getbbox()
+        if bbox:
+            cropped = trunk_2x.crop(bbox)
+            mini_bar = fit_wide_bar_preserving_caps(cropped, bar_w, bar_h)
+            bar.alpha_composite(mini_bar, (bar_x, bar_y))
+            # Measure where the mini bar's actual reading interior sits vertically so buttons never hit a top titlebar!
+            m_px = mini_bar.load()
+            mcx, mcy = bar_w // 2, int(bar_h * 0.60)
+            mbase = m_px[mcx, mcy]
+
+            def same_m(p: tuple[int, int, int, int]) -> bool:
+                return p[3] >= 200 and abs(p[0] - mbase[0]) <= 14 and abs(p[1] - mbase[1]) <= 14 and abs(p[2] - mbase[2]) <= 14
+
+            mt = mcy
+            while mt > 4 and same_m(m_px[mcx, mt - 1]):
+                mt -= 1
+            mb = mcy
+            while mb < bar_h - 4 and same_m(m_px[mcx, mb + 1]):
+                mb += 1
+            ml = mcx
+            while ml > 6 and same_m(m_px[ml - 1, mcy]):
+                ml -= 1
+            mr = mcx
+            while mr < bar_w - 6 and same_m(m_px[mr + 1, mcy]):
+                mr += 1
+            slot_cy = bar_y + (mt + mb) // 2 if sharp_rect else bar_y + bar_h // 2
+            slot_x1 = bar_x + ml
+            slot_x2 = bar_x + mr
+        else:
+            slot_cy, slot_x1, slot_x2 = bar_y + bar_h // 2, bar_x + 12, bar_x + bar_w - 12
+    else:
+        # 4x-supersampled clean fallback pill (never jagged 1x Pillow!)
+        ss = 4
+        hi = Image.new("RGBA", (bar_w * ss, bar_h * ss), (0, 0, 0, 0))
+        hd = ImageDraw.Draw(hi)
+        hd.rounded_rectangle(
+            (ss, ss, bar_w * ss - ss - 1, bar_h * ss - ss - 1),
+            radius=22 * ss,
+            fill=hex_rgba(tokens["frame_hex"], 252),
+            outline=hex_rgba(tokens["border_hex"], 170),
+            width=int(ss * 1.4),
+        )
+        bar.alpha_composite(hi.resize((bar_w, bar_h), Image.Resampling.LANCZOS), (bar_x, bar_y))
+        slot_cy, slot_x1, slot_x2 = bar_y + bar_h // 2, bar_x + 14, bar_x + bar_w - 14
+
+    if subject_master is not None:
+        # Ground subject cleanly flush with the bottom of the mini status bar (no awkward floating!)
+        s_bbox = solid_alpha_bbox(subject_master, threshold=48) or subject_master.getchannel("A").getbbox()
+        s_im = subject_master.crop(s_bbox) if s_bbox else subject_master
+        max_sw, max_sh = 54, 68
+        sc = min(max_sw / max(1, s_im.width), max_sh / max(1, s_im.height))
+        nw, nh = max(1, int(round(s_im.width * sc))), max(1, int(round(s_im.height * sc)))
+        s_res = s_im.resize((nw, nh), Image.Resampling.LANCZOS)
+        # Tuck snugly beside the left edge of the status bar, resting right at bottom y=108
+        sx = max(2, bar_x - nw + 10)
+        sy = max(4, (bar_y + bar_h) - nh)
+        bar.alpha_composite(s_res, (sx, sy))
+
+    if "bl" in ornaments:
+        place_fitted(bar, ornaments["bl"], (bar_x - 6, bar_y + bar_h - 26, bar_x + 18, bar_y + bar_h))
+
+    # Position 2 crisp compact buttons centered cleanly inside the mini bar's real inner reading area
+    cn_w, cn_h = (28, 24) if sharp_rect else (26, 22)
+    menu_w, menu_h = (26, 24) if sharp_rect else (24, 22)
+    avail_w = max(56, slot_x2 - slot_x1)
+    gap = max(6, min(11, avail_w - cn_w - menu_w - 10))
+    total_bw = cn_w + gap + menu_w
+    start_x = int(round((slot_x1 + slot_x2 - total_bw) / 2.0))
+    if has_sub:
+        start_x = max(start_x, bar_x + (16 if sharp_rect else 22))
+    cn_x = start_x
+    cn_y = int(round(slot_cy - cn_h / 2.0))
+    menu_x = cn_x + cn_w + gap
+    menu_y = int(round(slot_cy - menu_h / 2.0))
+
+    meta = {
+        "sharp_rect": sharp_rect,
+        "cn_pos": [cn_x, cn_y],
+        "cn_size": [cn_w, cn_h],
+        "menu_pos": [menu_x, menu_y],
+        "menu_size": [menu_w, menu_h],
+    }
+    return bar, meta
 
 
 # ---------------------------------------------------------------------------
@@ -757,6 +941,7 @@ def compose_bundle(
 
     want_mac = platforms in ("all", "pc", "mac")
     want_win = platforms in ("all", "pc", "win", "windows")
+    shared_trunk_2x: Image.Image | None = None
 
     # --- Build macOS .mssf ---
     if want_mac:
@@ -768,6 +953,7 @@ def compose_bundle(
                 trunk_2x = prepare_custom_mac_trunk_2x(trunk_art, bg_mode=bg_mode, ornaments=ornaments, preserve_center=preserve_center)
             else:
                 trunk_2x = render_fallback_mac_trunk_2x(merged_tokens, ornaments)
+            shared_trunk_2x = trunk_2x
             slot_metrics = measure_reading_slot_1x(trunk_2x)
             artifacts["slot_metrics"] = slot_metrics
             trunk_2x.save(inner / "skin@2x.png", "PNG")
@@ -988,27 +1174,38 @@ def compose_bundle(
                     "custom_cnt=1\n"
                 )
 
-            bar = Image.new("RGBA", (172, 112), (0, 0, 0, 0))
-            bd = ImageDraw.Draw(bar)
-            bd.rounded_rectangle((54, 62, 166, 106), radius=18, fill=hex_rgba(merged_tokens["frame_hex"], 250), outline=hex_rgba(merged_tokens["border_hex"], 245), width=2)
-            if has_subject and mac_frames_2x:
-                place_fitted(bar, mac_frames_2x[0], (2, 20, 72, 104))
-            if "bl" in ornaments:
-                place_fitted(bar, ornaments["bl"], (42, 74, 68, 104))
+            if shared_trunk_2x is None and trunk_art and trunk_art.is_file():
+                shared_trunk_2x = prepare_custom_mac_trunk_2x(
+                    trunk_art, bg_mode=bg_mode, ornaments=ornaments, preserve_center=preserve_center
+                )
+            bar, sb_meta = build_matching_win_statusbar(
+                trunk_2x=shared_trunk_2x,
+                tokens=merged_tokens,
+                subject_master=mac_frames_2x[0] if (has_subject and mac_frames_2x) else None,
+                ornaments=ornaments,
+            )
             bar.save(src / "bar.png", "PNG")
+            artifacts["win_statusbar_meta"] = sb_meta
 
+            sharp_btn = bool(sb_meta["sharp_rect"])
+            cn_sz = tuple(sb_meta["cn_size"])
+            menu_sz = tuple(sb_meta["menu_size"])
+            cn_x, cn_y = sb_meta["cn_pos"]
+            menu_x, menu_y = sb_meta["menu_pos"]
+            btn_face = merged_tokens["frame_hex"] if sharp_btn else merged_tokens["capsule_hex"]
             pressed_fg = "#111214" if relative_luminance(hex_to_rgb(merged_tokens["highlight_text_hex"])) > 0.55 else "#FFFFFF"
-            render_pill_button((36, 34), "中", merged_tokens["capsule_hex"], merged_tokens["highlight_text_hex"], merged_tokens["border_hex"]).save(src / "cn_normal.png", "PNG")
-            render_pill_button((36, 34), "中", merged_tokens["pill_hex"], merged_tokens["highlight_text_hex"], merged_tokens["border_hex"]).save(src / "cn_hover.png", "PNG")
-            render_pill_button((36, 34), "中", merged_tokens["highlight_text_hex"], pressed_fg, merged_tokens["highlight_text_hex"]).save(src / "cn_pressed.png", "PNG")
 
-            render_pill_button((36, 34), "EN", merged_tokens["capsule_hex"], merged_tokens["text_hex"], merged_tokens["border_hex"]).save(src / "en_normal.png", "PNG")
-            render_pill_button((36, 34), "EN", merged_tokens["pill_hex"], merged_tokens["highlight_text_hex"], merged_tokens["border_hex"]).save(src / "en_hover.png", "PNG")
-            render_pill_button((36, 34), "EN", merged_tokens["highlight_text_hex"], pressed_fg, merged_tokens["highlight_text_hex"]).save(src / "en_pressed.png", "PNG")
+            render_status_button(cn_sz, "中", btn_face, merged_tokens["highlight_text_hex"], merged_tokens["border_hex"], sharp_rect=sharp_btn, state="normal").save(src / "cn_normal.png", "PNG")
+            render_status_button(cn_sz, "中", merged_tokens["pill_hex"], merged_tokens["highlight_text_hex"], merged_tokens["border_hex"], sharp_rect=sharp_btn, state="hover").save(src / "cn_hover.png", "PNG")
+            render_status_button(cn_sz, "中", merged_tokens["highlight_text_hex"], pressed_fg, merged_tokens["highlight_text_hex"], sharp_rect=sharp_btn, state="pressed").save(src / "cn_pressed.png", "PNG")
 
-            render_pill_button((32, 32), "•••", merged_tokens["capsule_hex"], merged_tokens["text_hex"], merged_tokens["border_hex"]).save(src / "menu_normal.png", "PNG")
-            render_pill_button((32, 32), "•••", merged_tokens["pill_hex"], merged_tokens["highlight_text_hex"], merged_tokens["border_hex"]).save(src / "menu_hover.png", "PNG")
-            render_pill_button((32, 32), "•••", merged_tokens["highlight_text_hex"], pressed_fg, merged_tokens["highlight_text_hex"]).save(src / "menu_pressed.png", "PNG")
+            render_status_button(cn_sz, "EN", btn_face, merged_tokens["text_hex"], merged_tokens["border_hex"], sharp_rect=sharp_btn, state="normal").save(src / "en_normal.png", "PNG")
+            render_status_button(cn_sz, "EN", merged_tokens["pill_hex"], merged_tokens["highlight_text_hex"], merged_tokens["border_hex"], sharp_rect=sharp_btn, state="hover").save(src / "en_hover.png", "PNG")
+            render_status_button(cn_sz, "EN", merged_tokens["highlight_text_hex"], pressed_fg, merged_tokens["highlight_text_hex"], sharp_rect=sharp_btn, state="pressed").save(src / "en_pressed.png", "PNG")
+
+            render_status_button(menu_sz, "MENU_DOTS", btn_face, merged_tokens["text_hex"], merged_tokens["border_hex"], sharp_rect=sharp_btn, state="normal").save(src / "menu_normal.png", "PNG")
+            render_status_button(menu_sz, "MENU_DOTS", merged_tokens["pill_hex"], merged_tokens["highlight_text_hex"], merged_tokens["border_hex"], sharp_rect=sharp_btn, state="hover").save(src / "menu_hover.png", "PNG")
+            render_status_button(menu_sz, "MENU_DOTS", merged_tokens["highlight_text_hex"], pressed_fg, merged_tokens["highlight_text_hex"], sharp_rect=sharp_btn, state="pressed").save(src / "menu_pressed.png", "PNG")
 
             for aux_png, sz in [("cn_biaodian3.png", (20, 23)), ("en_biaodian3.png", (20, 23)), ("quan2.png", (35, 35)), ("quan3.png", (35, 35)), ("ban3.png", (35, 35))]:
                 Image.new("RGBA", sz, (0, 0, 0, 0)).save(src / aux_png, "PNG")
@@ -1095,12 +1292,12 @@ zhongwen_marge=7,10,8,21
 [StatusBar]
 pic=bar.png
 cn_en_display=1
-cn_en_pos=68,67
+cn_en_pos={cn_x},{cn_y}
 cn_en=cn_normal.png,en_normal.png,en_normal.png
 cn_en_down=cn_pressed.png,en_pressed.png,en_pressed.png
 cn_en_hover=cn_hover.png,en_hover.png,en_hover.png
 menu_display=1
-menu_pos=118,68
+menu_pos={menu_x},{menu_y}
 menu=menu_normal.png
 menu_down=menu_pressed.png
 menu_hover=menu_hover.png

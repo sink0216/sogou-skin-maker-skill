@@ -186,6 +186,11 @@ def generate_preview_html(
     win_inner_margin = f"{-12 + win_dy}px {win_mr}px {-11 - win_dy}px {win_ml}px"
     win_wrap_default_display = "none" if has_mac else "inline-flex"
     mac_wrap_default_display = "inline-flex" if has_mac else "none"
+    sb_meta = bundle_info.get("win_statusbar_meta") or {}
+    sb_cn_pos = sb_meta.get("cn_pos", [68, 67])
+    sb_cn_sz = sb_meta.get("cn_size", [30, 26])
+    sb_menu_pos = sb_meta.get("menu_pos", [112, 67])
+    sb_menu_sz = sb_meta.get("menu_size", [28, 26])
     hero_default_cls = "hero-card stage-dark-surface" if is_dark_theme else "hero-card"
     state_json = json.dumps({"skinName": skin_name, "styleTitle": style_title, "layout": layout}, ensure_ascii=False)
 
@@ -393,11 +398,11 @@ def generate_preview_html(
     position: relative; width: 172px; height: 112px;
     background-image: url("{win_bar}"); background-size: 172px 112px; flex-shrink: 0;
   }}
-  .win-status-box img.cn {{ position: absolute; left: 68px; top: 67px; width: 36px; height: 34px; }}
-  .win-status-box img.menu {{ position: absolute; left: 118px; top: 68px; width: 32px; height: 32px; }}
+  .win-status-box img.cn {{ position: absolute; left: {sb_cn_pos[0]}px; top: {sb_cn_pos[1]}px; width: {sb_cn_sz[0]}px; height: {sb_cn_sz[1]}px; }}
+  .win-status-box img.menu {{ position: absolute; left: {sb_menu_pos[0]}px; top: {sb_menu_pos[1]}px; width: {sb_menu_sz[0]}px; height: {sb_menu_sz[1]}px; }}
   .tri-states {{ display: flex; align-items: center; gap: 12px; }}
   .tri-col {{ display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 10px; color: #8F9996; letter-spacing: 0.05em; }}
-  .tri-col img {{ width: 36px; height: 34px; }}
+  .tri-col img {{ width: {sb_cn_sz[0]}px; height: {sb_cn_sz[1]}px; }}
 
   .toast {{
     position: fixed; bottom: 26px; right: 28px; background: #24221F; color: #FFFDF9;
