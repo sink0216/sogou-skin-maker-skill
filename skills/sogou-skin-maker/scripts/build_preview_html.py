@@ -147,6 +147,12 @@ def generate_preview_html(
     slot = bundle_info.get("slot_metrics") or {}
     safe_left = int(slot.get("safe_left_1x", 32))
     safe_right = int(slot.get("safe_right_inset_1x", 32))
+    slot_top = int(slot.get("slot_top_1x", 14))
+    slot_bot = int(slot.get("slot_bottom_inset_1x", 14))
+    # Auto-center vertically inside asymmetric frames (e.g. Win98 dialogs with a top title bar!)
+    cand_dy = max(-4, min(10, (slot_top - slot_bot) // 2))
+    cand_mt = -6 + cand_dy
+    cand_mb = -6 - cand_dy
     # .mac-bar border-width is 22px 68px 22px 62px -> actual inset = 62 + margin_left, 68 + margin_right
     cand_ml = safe_left - 62
     cand_mr = safe_right - 68
@@ -154,27 +160,30 @@ def generate_preview_html(
     if layout == "frame-only":
         hero_pad_top = "44px"
         mac_pet_css = "display: none;"
-        mac_cands_margin = f"-6px {cand_mr}px -6px {cand_ml}px"
+        mac_cands_margin = f"{cand_mt}px {cand_mr}px {cand_mb}px {cand_ml}px"
         dark_margin_top = "8px"
     elif layout == "left-stage":
         hero_pad_top = "66px"
         mac_pet_css = "left: -46px; top: -18px; width: 92px; height: 74px;"
-        mac_cands_margin = f"-6px {cand_mr}px -6px {cand_ml}px"
+        mac_cands_margin = f"{cand_mt}px {cand_mr}px {cand_mb}px {cand_ml}px"
         dark_margin_top = "24px"
     else:  # top-left
         hero_pad_top = "96px"
         mac_pet_css = "left: 2px; top: -54px; width: 100px; height: 80px;"
-        mac_cands_margin = f"-6px {cand_mr}px -6px {max(cand_ml, -22)}px"
+        mac_cands_margin = f"{cand_mt}px {cand_mr}px {cand_mb}px {max(cand_ml, -22)}px"
         dark_margin_top = "44px"
-    compact_cands_margin = f"-6px {cand_mr}px -6px {cand_ml}px"
+    compact_cands_margin = f"{cand_mt}px {cand_mr}px {cand_mb}px {cand_ml}px"
 
     win_slot = bundle_info.get("win_slot_metrics") or {}
     win_safe_left = max(int(win_slot.get("safe_left", 98 if has_subject else 72)), 98 if has_subject else 72)
     win_safe_right = int(win_slot.get("safe_right_inset", 66))
+    win_slot_top = int(win_slot.get("slot_top", 44))
+    win_slot_bot = int(win_slot.get("slot_bottom", 104))
+    win_dy = max(-4, min(10, ((win_slot_top + win_slot_bot) // 2) - 74))
     # .win-bar border-width is 60px 190px 34px 170px -> keep total height pinned to ~120px (zero vertical stretch on end caps!)
     win_ml = win_safe_left - 170
     win_mr = win_safe_right - 190
-    win_inner_margin = f"-12px {win_mr}px -11px {win_ml}px"
+    win_inner_margin = f"{-12 + win_dy}px {win_mr}px {-11 - win_dy}px {win_ml}px"
     win_wrap_default_display = "none" if has_mac else "inline-flex"
     mac_wrap_default_display = "inline-flex" if has_mac else "none"
     hero_default_cls = "hero-card stage-dark-surface" if is_dark_theme else "hero-card"

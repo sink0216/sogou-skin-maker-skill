@@ -410,7 +410,7 @@ def measure_reading_slot_1x(trunk_2x: Image.Image) -> dict:
     candidate text from crashing into curved inner bevels OR leaving oversized dead gaps.
     """
     w, h = trunk_2x.size
-    cx, cy = w // 2, h // 2
+    cx, cy = w // 2, int(round(h * 0.58))
     px = trunk_2x.load()
     base = px[cx, cy]
 
@@ -442,16 +442,18 @@ def measure_reading_slot_1x(trunk_2x: Image.Image) -> dict:
     # Convert to 1x screen points and clamp to sensible optical bounds
     slot_left_1x = max(12, min(58, int(math.ceil(left_2x / 2.0))))
     slot_right_inset_1x = max(12, min(60, int(math.ceil((w - right_2x) / 2.0))))
-    slot_top_1x = max(8, min(24, int(math.ceil(top_2x / 2.0))))
+    slot_top_1x = max(8, min(30, int(math.ceil(top_2x / 2.0))))
     slot_bottom_inset_1x = max(8, min(24, int(math.ceil((h - bot_2x) / 2.0))))
 
     return {
         "slot_left_1x": slot_left_1x,
         "slot_right_inset_1x": slot_right_inset_1x,
+        "slot_top_1x": slot_top_1x,
+        "slot_bottom_inset_1x": slot_bottom_inset_1x,
         "safe_left_1x": slot_left_1x + 8,
         "safe_right_inset_1x": slot_right_inset_1x + 8,
-        "safe_top_1x": max(14, slot_top_1x),
-        "safe_bottom_1x": max(12, slot_bottom_inset_1x),
+        "safe_top_1x": max(14, slot_top_1x + 2),
+        "safe_bottom_1x": max(10, slot_bottom_inset_1x),
     }
 
 
@@ -516,7 +518,7 @@ def prepare_custom_mac_trunk_2x(
 def measure_win_reading_slot(skin1: Image.Image) -> dict:
     """Measure the real flat inner reading slot of a 420x120 Windows skin1.png."""
     w, h = skin1.size
-    cx, cy = 200, 74
+    cx, cy = 200, 78
     px = skin1.load()
     base = px[cx, cy]
 
