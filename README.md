@@ -23,9 +23,9 @@
 
 <br />
 
-<img src="docs/demo/cream-scrapbook-macos.png" alt="奶油手帐·极繁拼贴 实时打字预览台" width="92%" />
+<img src="docs/demo/iced-latte-macos.png" alt="冰拿铁·奶油白瓷微拟物 实时打字预览台" width="92%" />
 
-<sub>👆 同一套 Skill 零代码直出：从奶油极繁手账、P5R 日系暗黑拼贴、Win98 复古弹窗到 3D 微拟物白瓷，画风不设上限，Mac &amp; Windows 双端同步适配</sub>
+<sub>👆 同一套 Skill 零代码直出：从 Win98 破防香蕉猫、3D 微拟物冰拿铁、奶油极繁手账到 P5R 日系暗黑拼贴，画风不设上限，Mac &amp; Windows 双端同步适配</sub>
 
 </div>
 
@@ -58,41 +58,7 @@
 
 以下 **4 套风格跨度极大的成品** 均由本 Skill 直接生成并打包，所有安装包已收录在 [`examples/`](examples/) 目录，点击即可免费下载双击体验：
 
-### 01 · 奶油手帐 · 极繁拼贴（手绘手工纸艺）
-> 左右端盖层叠蕾丝纸垫、粉格胶带、压花雏菊、草莓邮票、金回形针与火漆印章，中间棉纸平滑无损拉伸；停顿后小熊笑眼挥爪、蝴蝶与小花翩翩飞起；状态栏配复古邮票「中」与粉色火漆印章。  
-> **免费下载**：[macOS 双击安装 (`.mssf`)](examples/cream-scrapbook/%E5%A5%B6%E6%B2%B9%E6%89%8B%E5%B8%90%C2%B7%E6%9E%81%E7%B9%81%E6%8B%BC%E8%B4%B4-Mac%E5%8F%8C%E5%87%BB%E5%AE%89%E8%A3%85.mssf) · [Windows 双击安装 (`.ssf`)](examples/cream-scrapbook/%E5%A5%B6%E6%B2%B9%E6%89%8B%E5%B8%90%C2%B7%E6%9E%81%E7%B9%81%E6%8B%BC%E8%B4%B4-Windows%E5%8F%8C%E5%87%BB%E5%AE%89%E8%A3%85.ssf)
-
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <img src="docs/demo/cream-scrapbook-macos.png" alt="奶油手帐·极繁拼贴 macOS 效果" /><br />
-      <sub><b>macOS (<code>.mssf</code>)</b> · 单行候选 + 极繁双端盖 + 邮票火漆状态栏</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="docs/demo/cream-scrapbook-windows.png" alt="奶油手帐·极繁拼贴 Windows 效果" /><br />
-      <sub><b>Windows (<code>.ssf</code>)</b> · 拼音候选双行自适应 + 透明小熊贴纸状态栏</sub>
-    </td>
-  </tr>
-</table>
-
-### 02 · 怪盗黑猫 · P5R 拼贴预告信（暗黑日系动漫剪报）
-> 猩红 × 炭黑 × 纸白高反差斜切框 + 端盖日漫网点与倾斜五角星；停顿后怪盗黑猫甩出红黑预告信、鲜红围巾扬起；状态栏配杂志剪报风倾斜红黑「中」与五角星图标。  
-> **免费下载**：[macOS 双击安装 (`.mssf`)](examples/p5r-phantom-cat/%E6%80%AA%E7%9B%97%E9%BB%91%E7%8C%AB%C2%B7P5R%E6%8B%BC%E8%B4%B4%E9%A2%84%E5%91%8A%E4%BF%A1-Mac%E5%8F%8C%E5%87%BB%E5%AE%89%E8%A3%85.mssf) · [Windows 双击安装 (`.ssf`)](examples/p5r-phantom-cat/%E6%80%AA%E7%9B%97%E9%BB%91%E7%8C%AB%C2%B7P5R%E6%8B%BC%E8%B4%B4%E9%A2%84%E5%91%8A%E4%BF%A1-Windows%E5%8F%8C%E5%87%BB%E5%AE%89%E8%A3%85.ssf)
-
-<table>
-  <tr>
-    <td width="50%" align="center">
-      <img src="docs/demo/p5r-phantom-macos.png" alt="怪盗黑猫·P5R拼贴预告信 macOS 效果" /><br />
-      <sub><b>macOS (<code>.mssf</code>)</b> · 暗黑高反差阅读底 + 猩红电光黄首词高亮</sub>
-    </td>
-    <td width="50%" align="center">
-      <img src="docs/demo/p5r-phantom-windows.png" alt="怪盗黑猫·P5R拼贴预告信 Windows 效果" /><br />
-      <sub><b>Windows (<code>.ssf</code>)</b> · 暗黑双行候选 + 剪报红黑「中」与五角星图标</sub>
-    </td>
-  </tr>
-</table>
-
-### 03 · 香蕉猫 · Win98 破防弹窗（复古系统 × 猫 meme）
+### 01 · 香蕉猫 · Win98 破防弹窗（复古系统 × 猫 meme）
 > 90 年代经典 Win98 直角立体灰框 + 钴蓝顶栏与 `[×]` 关闭键，搭配高清去绿边原味猫 meme 香蕉猫；平时呆萌静止，停顿后突袭经典双蓝瀑布爆哭；状态栏配经典 Win98 蓝像素「中」与黄色小文件夹。  
 > **免费下载**：[macOS 双击安装 (`.mssf`)](examples/win98-banana-cat/%E9%A6%99%E8%95%89%E7%8C%AB%C2%B7Win98%E7%A0%B4%E9%98%B2%E5%BC%B9%E7%AA%97-Mac%E5%8F%8C%E5%87%BB%E5%AE%89%E8%A3%85.mssf) · [Windows 双击安装 (`.ssf`)](examples/win98-banana-cat/%E9%A6%99%E8%95%89%E7%8C%AB%C2%B7Win98%E7%A0%B4%E9%98%B2%E5%BC%B9%E7%AA%97-Windows%E5%8F%8C%E5%87%BB%E5%AE%89%E8%A3%85.ssf)
 
@@ -109,7 +75,7 @@
   </tr>
 </table>
 
-### 04 · 冰拿铁 · 奶油白瓷微拟物（现代 3D 触感美学）
+### 02 · 冰拿铁 · 奶油白瓷微拟物（现代 3D 触感美学）
 > 象牙白哑光陶瓷微凸凹槽 + 右端焦糖琥珀玻璃圆珠 + 3D 磨砂冰拿铁；停顿后空中“扑通”掉进一颗冰块溅起焦糖水花；状态栏配 3D 透明小冰块「中」与烘焙咖啡豆。  
 > **免费下载**：[macOS 双击安装 (`.mssf`)](examples/iced-latte-ceramic/%E5%86%B0%E6%8B%BF%E9%93%81%C2%B7%E5%A5%B6%E6%B2%B9%E7%99%BD%E7%93%B7%E5%BE%AE%E6%8B%9F%E7%89%A9-Mac%E5%8F%8C%E5%87%BB%E5%AE%89%E8%A3%85.mssf) · [Windows 双击安装 (`.ssf`)](examples/iced-latte-ceramic/%E5%86%B0%E6%8B%BF%E9%93%81%C2%B7%E5%A5%B6%E6%B2%B9%E7%99%BD%E7%93%B7%E5%BE%AE%E6%8B%9F%E7%89%A9-Windows%E5%8F%8C%E5%87%BB%E5%AE%89%E8%A3%85.ssf)
 
@@ -122,6 +88,40 @@
     <td width="50%" align="center">
       <img src="docs/demo/iced-latte-windows.png" alt="冰拿铁·奶油白瓷微拟物 Windows 效果" /><br />
       <sub><b>Windows (<code>.ssf</code>)</b> · 1:1 锁高圆润琥珀圆点 + 透明冰拿铁状态栏</sub>
+    </td>
+  </tr>
+</table>
+
+### 03 · 奶油手帐 · 极繁拼贴（手绘手工纸艺）
+> 左右端盖层叠蕾丝纸垫、粉格胶带、压花雏菊、草莓邮票、金回形针与火漆印章，中间棉纸平滑无损拉伸；停顿后小熊笑眼挥爪、蝴蝶与小花翩翩飞起；状态栏配复古邮票「中」与粉色火漆印章。  
+> **免费下载**：[macOS 双击安装 (`.mssf`)](examples/cream-scrapbook/%E5%A5%B6%E6%B2%B9%E6%89%8B%E5%B8%90%C2%B7%E6%9E%81%E7%B9%81%E6%8B%BC%E8%B4%B4-Mac%E5%8F%8C%E5%87%BB%E5%AE%89%E8%A3%85.mssf) · [Windows 双击安装 (`.ssf`)](examples/cream-scrapbook/%E5%A5%B6%E6%B2%B9%E6%89%8B%E5%B8%90%C2%B7%E6%9E%81%E7%B9%81%E6%8B%BC%E8%B4%B4-Windows%E5%8F%8C%E5%87%BB%E5%AE%89%E8%A3%85.ssf)
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/demo/cream-scrapbook-macos.png" alt="奶油手帐·极繁拼贴 macOS 效果" /><br />
+      <sub><b>macOS (<code>.mssf</code>)</b> · 单行候选 + 极繁双端盖 + 邮票火漆状态栏</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/demo/cream-scrapbook-windows.png" alt="奶油手帐·极繁拼贴 Windows 效果" /><br />
+      <sub><b>Windows (<code>.ssf</code>)</b> · 拼音候选双行自适应 + 透明小熊贴纸状态栏</sub>
+    </td>
+  </tr>
+</table>
+
+### 04 · 怪盗黑猫 · P5R 拼贴预告信（暗黑日系动漫剪报）
+> 猩红 × 炭黑 × 纸白高反差斜切框 + 端盖日漫网点与倾斜五角星；停顿后怪盗黑猫甩出红黑预告信、鲜红围巾扬起；状态栏配杂志剪报风倾斜红黑「中」与五角星图标。  
+> **免费下载**：[macOS 双击安装 (`.mssf`)](examples/p5r-phantom-cat/%E6%80%AA%E7%9B%97%E9%BB%91%E7%8C%AB%C2%B7P5R%E6%8B%BC%E8%B4%B4%E9%A2%84%E5%91%8A%E4%BF%A1-Mac%E5%8F%8C%E5%87%BB%E5%AE%89%E8%A3%85.mssf) · [Windows 双击安装 (`.ssf`)](examples/p5r-phantom-cat/%E6%80%AA%E7%9B%97%E9%BB%91%E7%8C%AB%C2%B7P5R%E6%8B%BC%E8%B4%B4%E9%A2%84%E5%91%8A%E4%BF%A1-Windows%E5%8F%8C%E5%87%BB%E5%AE%89%E8%A3%85.ssf)
+
+<table>
+  <tr>
+    <td width="50%" align="center">
+      <img src="docs/demo/p5r-phantom-macos.png" alt="怪盗黑猫·P5R拼贴预告信 macOS 效果" /><br />
+      <sub><b>macOS (<code>.mssf</code>)</b> · 暗黑高反差阅读底 + 猩红电光黄首词高亮</sub>
+    </td>
+    <td width="50%" align="center">
+      <img src="docs/demo/p5r-phantom-windows.png" alt="怪盗黑猫·P5R拼贴预告信 Windows 效果" /><br />
+      <sub><b>Windows (<code>.ssf</code>)</b> · 暗黑双行候选 + 剪报红黑「中」与五角星图标</sub>
     </td>
   </tr>
 </table>
