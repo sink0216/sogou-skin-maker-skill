@@ -661,6 +661,22 @@ function copyHex(hx) {{
 }}
 
 renderHero();
+(function initFromQuery() {{
+  const params = new URLSearchParams(window.location.search);
+  const qText = params.get("text");
+  if (qText) {{
+    const inp = document.getElementById("heroInput");
+    if (inp) {{
+      inp.value = qText;
+      inp.dispatchEvent(new Event("input"));
+    }}
+  }}
+  const qPlat = params.get("platform");
+  if (qPlat === "win") {{
+    const winBtn = Array.from(document.querySelectorAll(".mode-btn")).find(b => b.textContent.includes("Windows"));
+    if (winBtn) switchPlatform("win", winBtn);
+  }}
+}})();
 </script>
 </body>
 </html>
