@@ -6,3 +6,5 @@ build/
 dist/
 *.ssf
 *.mssf
+!examples/**/*.ssf
+!examples/**/*.mssf
